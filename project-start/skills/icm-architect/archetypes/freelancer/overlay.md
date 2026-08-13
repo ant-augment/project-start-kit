@@ -53,3 +53,12 @@ Depends on `workflow_shape`:
 - `reference_types`: each named type maps to a reference file heading.
 
 Adaptation is substantive if the generated workspace uses the builder's domain vocabulary throughout CLAUDE.md, CONTEXT.md, and reference headings.
+
+## Repeating unit of work
+
+**Yes.** The repeating unit is a new client or commission. Generate `_templates/new-client/` containing:
+
+- `intake-brief.md` -- seeded from the "Client brief template" reference heading, so a new client's first conversation has somewhere to land immediately.
+- `deliverables-list.md` -- a plain list naming each deliverable this freelancer always produces and the path it lands at once produced (for example `output/final-report.md`), referencing `references/style-guide.md` and `references/pricing.md`. It names what the outputs are, not whether they exist yet: no tick boxes, no "done" column. `output/` is where done is tracked, not this file.
+
+Route it as "Starting a new client/commission" (use the builder's own term) in the routing table.

@@ -109,8 +109,16 @@ In both modes, every answer is recorded verbatim in `setup/questionnaire.md` at 
 - "Do you have a preferred file naming style?" (discrete)
   - kebab-case (my-file-name.md)
   - snake_case (my_file_name.md)
-  - Sentence case (My file name.md)
+  - Title-Case-Hyphenated (My-File-Name.md)
   - No preference (I will use the ICM default: kebab-case)
+
+**A space in a file name is not an available option, and must not be offered.**
+The bundled drift hook matches routing entries as paths and stops at the first
+space, so `references/Source notes.md` is matched as `notes.md`, a path that
+exists nowhere. The hook then emits a Critical `DRIFT-1a` on every edit, naming a
+file that was never missing. The same truncation applies to any non-ASCII
+character in a name. If a builder asks for spaces anyway, explain this and offer
+Title-Case-Hyphenated as the closest available style.
 - "Do you want output files to include dates in their names?" (discrete)
   - Yes, ISO date prefix: YYYY-MM-DD-filename.md
   - Yes, short date prefix: YYYYMMDD-filename.md

@@ -1,9 +1,10 @@
 {
   "name": "project-start",
-  "version": "0.3.0",
-  "description": "Bootstrap kit for brand-new projects: runs an adversarial discovery interview, authors one spec per deliverable, and scaffolds a governed ICM workspace with maintenance protocol, stance, anti-AI writing rules, model-tiering, and a self-healing drift-check hook. Use at the very start of a new project, before any code.",
+  "version": "0.6.1",
+  "description": "Bootstrap kit for brand-new projects: runs an adversarial discovery interview, authors one spec per deliverable, and scaffolds a governed ICM workspace whose CLAUDE.md carries the maintenance protocol, stance, writing rules and model tiering, with a PostToolUse hook that reports routing drift on the file you just wrote. Use at the very start of a project, before any code.",
   "author": {
     "name": "antbrowne-design",
     "email": "ant@antbrowne.design"
-  }
+  },
+  "keywords": ["icm", "project-setup", "scaffolding", "governance", "hooks", "onboarding"]
 }

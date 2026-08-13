@@ -51,3 +51,12 @@
 - `reference_types`: "brand or visual identity" maps to brand guidelines; "design system" maps to design system notes.
 
 Adaptation is substantive if the routing table and reference headings use the builder's design discipline vocabulary.
+
+## Repeating unit of work
+
+**Yes.** The repeating unit is a new client project. Generate `_templates/new-project/` containing:
+
+- `brief.md` -- seeded from the "Client brief" reference heading.
+- `handoff-criteria.md` -- a plain list of the criteria that make a piece of work ready to hand off for this designer, referencing `references/brand-guidelines.md` and `references/design-system.md`. It states what the criteria are, not whether this project has met them yet: no tick boxes, no per-project "ready" marker.
+
+Route it as "Starting a new project" in the routing table.

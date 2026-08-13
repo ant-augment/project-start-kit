@@ -7,7 +7,7 @@
     {
       "name": "project-start",
       "source": "./project-start",
-      "description": "Bootstrap kit that scaffolds a governed ICM workspace for a brand-new project via an adversarial discovery interview."
+      "description": "Scaffolds a governed ICM workspace for a brand-new project, after an adversarial discovery interview and one spec per deliverable."
     }
   ]
 }

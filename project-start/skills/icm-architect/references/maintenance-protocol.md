@@ -18,7 +18,7 @@ Before writing, editing, or moving anything, read this file in full. If CLAUDE.m
 
 **Rule 2: When adding a file, update routing if needed.**
 
-**Rule 2a (top-level files).** A new file at the workspace root, or in a folder not covered by any routing entry (for example `_config/`, `shared/`, or a stage's reference folder when no reference file lived there before), must appear in the root CLAUDE.md routing table or folder-structure block in the same session you create the file. Do not defer it.
+**Rule 2a (top-level files).** A new file at the workspace root, or in a folder not covered by any routing entry (for example `_config/`, `_shared/`, or a stage's reference folder when no reference file lived there before), must appear in the root CLAUDE.md routing table or folder-structure block in the same session you create the file. Do not defer it.
 
 **Rule 2b (stage-internal files).** A new file inside a stage that already covers its category (for example a new working file in a stage's `output/`, a new note in `01_*/<process>/`, or a new reference next to an existing one) follows the stage's own CONTEXT.md hand-off checklist. Most stage-internal additions do not require a root routing change unless they introduce a new file type to the workspace.
 
@@ -31,7 +31,7 @@ Search for every mention of the old path across CLAUDE.md, CONTEXT.md, all stage
 If you edit a file in references/, check which stage CONTEXT.md files list that reference in their Inputs table. Add a "Review needed" note to each affected stage CONTEXT.md. Do not silently update the reference and move on.
 
 **Rule 5: Archive, do not delete, superseded outputs.**
-When an output is replaced or no longer active, move it to the archive/ folder (create it if needed). Do not delete it. Deleting outputs breaks the workspace's audit trail.
+When an output is replaced or no longer active, move it to the `_archive/` folder (create it if needed). Do not delete it. Deleting outputs breaks the workspace's audit trail.
 ```
 
 ---
@@ -47,6 +47,6 @@ A maintenance protocol that says "you might want to" will be ignored. The phrasi
 When writing any `CLAUDE.md` file during init mode:
 
 1. Include the `## Maintenance protocol` section verbatim from the canonical text above.
-2. Place it as the first of the four governed blocks, after the routing table and folder structure sections.
+2. Place it as the first of the four governed blocks, immediately after the Skills and MCPs section and immediately before the Stance block: that is, after identity, routing table, folder structure, stage hand-off protocol, naming conventions, and skills/MCPs, all of which come first. This matches the shipped `CLAUDE.md.template` order in both lineages, which real builds have already exercised without incident: a fresh session resolves identity and routing before it reaches the five maintenance rules and the three governance blocks that follow them. This reference previously said "after the routing table and folder structure sections", which described where the four governed blocks begin only in the loosest sense; the template's actual position, several sections further down, is the version to trust.
 3. Do not abbreviate the five rules. All five must be present.
 4. Do not add a sixth rule during init; the builder may add to it later via `/icm-sync` if a new pattern emerges.

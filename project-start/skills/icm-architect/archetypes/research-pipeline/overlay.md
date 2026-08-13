@@ -53,3 +53,7 @@
 - `reference_types`: "research notes" maps to the findings log; "methodology" maps to methodology notes.
 
 Adaptation is substantive if the stage names, routing entries, and reference headings use the builder's specific research domain vocabulary rather than the generic defaults above.
+
+## Repeating unit of work
+
+**No, in this version.** The three stage folders already are the reusable shape: a new research question runs back through `01_literature-review` to `03_write-up` by clearing or archiving prior `output/` rather than by copying a seed folder. Do not generate `_templates/` for this archetype. A workspace that genuinely runs several concurrent research questions side by side is closer to the reference method's "umbrella" or "record library" forms than to a single pipeline; that is exactly the shape `icm-structural-forms` (the follow-on spec on structural forms) is scoped to reach, and is out of scope here.

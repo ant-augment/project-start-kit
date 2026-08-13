@@ -51,3 +51,12 @@
 - `reference_types`: each named type maps to a reference file heading.
 
 Adaptation is not cosmetic if: workspace names, stage names, reference headings, and routing entries are all drawn from the builder's answers and differ visibly from the archetype defaults above.
+
+## Repeating unit of work
+
+**Yes.** The repeating unit is a new piece of content: a post, an episode, a newsletter issue, a video. Generate `_templates/new-piece/` containing:
+
+- `brief.md` -- a placeholder for the piece's angle, audience, and goal, seeded from the headings in "Default reference file headings" above rather than left blank.
+- `pre-publish-criteria.md` -- a plain list of the criteria this creator always checks before a piece goes out, referencing `references/voice-guide.md` and whichever platform-specific rules file was named. It names the criteria, not whether this piece has cleared them: no tick boxes, no per-piece "ready" marker.
+
+Route it as "Starting a new piece" in the routing table, adapted to the builder's own term for a piece (episode, post, issue) rather than left as generic wording.

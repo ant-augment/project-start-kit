@@ -8,7 +8,7 @@ This file is the single source of truth for tier-to-alias bindings. All workspac
 
 ## Tier bindings
 
-Last verified against the published model lineup: 2026-07-30.
+Last verified against the published model lineup: 2026-08-13.
 
 | Tier | Alias | Full model id (documentation only) | Typical cost |
 |---|---|---|---|

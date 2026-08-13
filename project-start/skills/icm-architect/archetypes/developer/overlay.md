@@ -52,3 +52,7 @@
 - `reference_types`: "technical documentation" maps to architecture overview and API contracts.
 
 Adaptation is substantive if the routing table names the actual system components the builder described.
+
+## Repeating unit of work
+
+**No.** A new feature, endpoint, or service varies too much in shape from the last one to be usefully seeded from a single template folder; `references/architecture-overview.md` and `references/coding-conventions.md` already carry the conventions a new unit would otherwise need repeated in a template. Do not generate `_templates/` for this archetype in this version.

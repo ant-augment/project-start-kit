@@ -1,6 +1,6 @@
 ---
 name: project-scoping
-description: Use when starting a brand-new project. Runs an adversarial discovery interview (Stage A) that challenges vague answers and surfaces unstated assumptions, then authors one spec document per deliverable (Stage B). Triggered by /project-start or any request to scope a new project before scaffolding. Always read this file before running either stage.
+description: Use when starting a brand-new project. Runs an adversarial discovery interview (Stage A) that challenges vague answers and surfaces unstated assumptions, then authors one spec document per deliverable (Stage B). Triggered by /project-start or any request to scope a new project before scaffolding. May decline before the interview begins if the opening request is clearly a one-off; see Stage A Step 0. Always read this file before running either stage.
 version: 0.1.0
 ---
 
@@ -22,6 +22,22 @@ If ambiguous, ask: "Do you want to run the discovery interview (Stage A) or draf
 ---
 
 ## Interview mode (Stage A)
+
+### Step 0: Early exit ramp check
+
+Before the non-empty check, before topic 1, and before writing anything, take a light pass over the opening request alone.
+
+**These are the same decline bullets `icm-architect` applies at its Stage C exit ramp** (see that skill's Init mode Step 0, "Decline and stop"). This check does not invent a second, different rule set. It does, deliberately, apply **only the bullets and not Stage C's precedence rules**: those rules weigh a single-instance marker against a phase list, and weighing them needs the fuller picture a transcript gives. All this check has is the builder's opening request.
+
+The consequence is intended and worth stating plainly: **this check declines strictly less often than Stage C would.** A request carrying a single-instance marker and a list of phases passes through here and may still be declined at Stage C. That is the trade, and it runs one way only: nothing declined here would have been built there.
+
+**Decline and stop here, before running any interview topic and before writing `setup/interview.md`, only when the opening request itself is a clear, unambiguous match** for one of Stage C's decline bullets: a single stated one-off with no hint anywhere in the request of repetition, distinct stages, or hand-offs ("a one-off launch announcement email", "a folder for this one talk next month").
+
+**Pass through to the interview whenever there is genuine doubt.** This check is deliberately lighter and narrower than Stage C's: it can only see the opening line, not what the interview would surface once run. **A false decline here is worse than a late decline**, because it refuses the work before understanding it, while a late decline at Stage C still catches the same request once the transcript exists. If the request hints at recurrence, distinct stages, hand-offs, or multiple deliverables, or is ambiguous in any way, do not decline here. Proceed to the non-empty check and run the interview, and let Stage C make the fuller call once it has a transcript and, where Stage B ran, an architecture brief to read.
+
+If declining, use the same rung ladder Stage C uses: chat, then a saved prompt or a single skill. Name what in the request triggered the decision, recommend the next rung down (if the work is small enough to just do directly, in chat, right now, say so and offer to do it; otherwise describe what a saved prompt would contain or what a single skill would do), and stop. Do not run the non-empty check, do not begin any interview topic, and do not write `setup/interview.md`.
+
+---
 
 ### Before starting: non-empty check
 
@@ -143,7 +159,7 @@ This brief is the handoff to the `icm-architect` skill. It does not replace the 
 Tell the builder:
 - What was written (spec files, architecture brief).
 - What the `icm-architect` skill will read next.
-- Next step: the skill will now run Stage C (workspace scaffold). It will propose a plan and wait for a second confirmation before writing any workspace files.
+- Next step: `icm-architect` will now run Stage C. Stage C opens with its own exit ramp check, applying the same decline criteria as this skill's Step 0, but now reading the fuller transcript and architecture brief. **A decline at this point is a legitimate, correct outcome, not a failure**: it means the fuller picture changed the call this skill's own early check could not make from the opening request alone. If Stage C does not decline, it proposes a scaffold plan and waits for a second confirmation before writing any workspace files.
 
 ---
 

@@ -97,16 +97,20 @@ Final confirmation message lists all files created, the layer model and archetyp
 
 ## Auto-sync hook behaviour
 
-After Stage D, the `icm-drift-check.sh` hook runs automatically after every `Write` or `Edit` tool call.
+After Stage D, the `icm-drift-check.sh` hook runs automatically after every `Write` or `Edit` tool call, but only in a workspace it recognises as an ICM workspace, and only against the file the write touched.
+
+**Scope gate (as of 0.5.0).** Before any check runs, the hook looks for at least one of three structural markers: a `## Routing table` heading in the root `CLAUDE.md`, at least one `NN_*` stage folder, or at least two of the four governed block headings. Every workspace this pattern generates satisfies at least the first two by construction. If none of the three markers is present, the folder is not treated as an ICM workspace and the hook exits without emitting anything, including no skip notice: this is what keeps the hook out of ordinary Claude Code projects that happen to have a `CLAUDE.md`.
 
 The hook checks four structural drift patterns:
 
-1. **Stale routing entry.** A path in the `CLAUDE.md` routing table does not exist on disk. This check depends on the routing section being headed exactly `## Routing table`; if that heading is not found, the hook reports `DRIFT-1a-SKIPPED` instead of silently reporting nothing, so a missing or renamed heading is visible rather than indistinguishable from a clean pass.
-2. **Undocumented new top-level file.** A file exists at the workspace root but has no routing table entry (checked against the whole file, not just the routing section, so a mention anywhere in `CLAUDE.md` counts).
-3. **Dead MD link.** A `.md` file contains a link to another `.md` file that does not exist.
+1. **Stale routing entry.** A path in the `CLAUDE.md` routing table does not exist on disk. This check depends on the routing section being headed exactly `## Routing table`; if that heading is not found but the workspace is otherwise in scope, the hook reports `DRIFT-1a-SKIPPED` instead of silently reporting nothing, so a missing or renamed heading is visible rather than indistinguishable from a clean pass.
+2. **Undocumented new top-level file.** A file or folder exists at the workspace root but is not documented as a path in the `## Routing table` or `## Folder structure` section specifically; a mention anywhere else in `CLAUDE.md`, such as ordinary prose, does not count. If neither section heading is found, the hook reports `DRIFT-1b-SKIPPED` for the same reason as 1a above.
+3. **Dead MD link.** A `.md` file contains a link to another `.md` file that does not exist. Link syntax inside fenced code blocks (backtick or tilde, tracked by fence length so a longer fence containing a shorter same-character run does not close it early) and inside inline code spans is excluded, as is any target listed in an optional root `.icm-drift-ignore` file.
 4. **Missing stage `CONTEXT.md`.** A numbered stage folder (`NN_*`) exists but has no `CONTEXT.md`.
 
-When the hook detects any of these, it emits a fix directive to the session. The directive names the specific file and proposes the fix. The session applies the fix immediately in the same tool call sequence.
+**Per-write scope, not a workspace sweep.** The hook implements the four checks above once for the whole workspace scanned on every write, once per write, but reports only the damage attributable to the write that triggered it: a stale routing entry when you just edited `CLAUDE.md` (or the entry names the file you just wrote), an undocumented root entry when you just created it, a dead link only in the file you just wrote, and a missing `CONTEXT.md` only for the stage folder you just wrote into. Anything else the checks find elsewhere in the workspace is real drift, but it is not named; at most one summary line reports a count and points at `/icm-sync`. This is the change that took the hook from reporting on every unrelated file on every write to reporting only what the current write actually did.
+
+When the hook detects any attributable drift, it emits a fix directive to the session. The directive names the specific file and proposes the fix. The session applies the fix immediately in the same tool call sequence.
 
 **The hook does not fix things silently.** It emits a directive and the session acts on it. You can see what it found.
 
@@ -114,8 +118,11 @@ When the hook detects any of these, it emits a fix directive to the session. The
 - Whether a Layer 3 reference file change has been propagated to downstream stages.
 - Whether naming conventions have been violated in file content (as opposed to file names).
 - Whether a stage CONTEXT.md's Inputs table still accurately reflects the current reference files.
+- Workspace-wide dead-link coverage: the hook only ever scans the file the current write touched, so a stale link elsewhere in the workspace is real drift that only `/icm-sync` will surface.
 
-For these patterns, run `/icm-sync`. It runs all eight drift checks including the four semantic ones.
+For these patterns, run `/icm-sync`. It runs all eight drift checks including the four semantic ones, unattributed and workspace-wide, because it has no single write to scope to.
+
+**Prose, spelling, and AI-tell rules are permanently out of scope for this hook.** It checks routing correctness and nothing else, and this is a design boundary, not a gap. See `PATTERN.md`'s Known limitations and `references/drift-rules.md` for the same statement and the history behind it.
 
 ---
 
@@ -132,12 +139,13 @@ For these patterns, run `/icm-sync`. It runs all eight drift checks including th
 
 ## Hook output contract
 
-The hook emits `hookSpecificOutput.additionalContext` (verified against current Claude Code). This is the only output shape that routes the drift directive into the model's context on the next turn. Plain stdout on exit 0 is shown to the user's terminal only, and does not reach the model. The v0.2 hook uses the correct envelope.
+The hook emits `hookSpecificOutput.additionalContext`. This is the only output shape that routes the drift directive into the model's context on the next turn. Plain stdout on exit 0 is shown to the user's terminal only, and does not reach the model. Whether a given installed copy still does this must be confirmed by running it against a synthetic payload; see `tests/verification-checklist-icm-drift-hook-scope.md` in the forge copy of this pattern for the exact command.
 
-Shell hooks catch structural drift only. The four checks (stale routing entry, undocumented top-level file, dead MD link, missing stage CONTEXT.md) are amenable to mechanical shell inspection. Semantic patterns remain with `/icm-sync`:
+Shell hooks catch structural drift plus nothing else, permanently: no prose, spelling, or AI-tell rule will be added to this hook, however convenient it would be as a delivery mechanism (see `PATTERN.md`'s Known limitations for the history). The four checks (stale routing entry, undocumented top-level file, dead MD link, missing stage CONTEXT.md) are amenable to mechanical shell inspection, and as of 0.5.0 are also scoped to a workspace with a positive ICM marker and attributed to the write that triggered them, per the Auto-sync hook behaviour section above. Semantic patterns remain with `/icm-sync`, which also carries workspace-wide dead-link coverage since the hook only ever scans the file in hand:
 - Whether a Layer 3 reference file change has been propagated to downstream stages.
 - Whether naming conventions have been violated in file content (not just file names).
 - Whether a stage CONTEXT.md's Inputs table still accurately reflects the current reference files.
+- Whether a dead MD link exists anywhere in the workspace outside the file most recently written.
 
 Run `/icm-sync` periodically or after any major structural change.
 

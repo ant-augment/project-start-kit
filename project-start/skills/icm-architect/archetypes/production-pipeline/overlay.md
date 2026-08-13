@@ -65,3 +65,7 @@ Adaptation is substantive if the generated workspace reads as though it was buil
 ## Inheritance: stage CONTEXT.md template
 
 All stage CONTEXT.md files for this archetype inherit the `Last reviewed` column on Inputs tables from the stage-CONTEXT.md.template. Do not omit this column. The column defaults to `<!-- last reviewed: pending -->` at init.
+
+## Repeating unit of work
+
+**No, in this version.** The four stage folders already are the reusable shape: a new production (episode, commission) runs back through `01_research` to `04_post` by archiving the previous run's `output/` rather than by copying a seed folder. Do not generate `_templates/` for this archetype. A builder running several productions concurrently, rather than one at a time through the same four folders, is closer to the reference method's "umbrella" form than a single pipeline; that is scoped to the `icm-structural-forms` follow-on spec, not this cycle.

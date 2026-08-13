@@ -9,7 +9,8 @@ Running `/project-start` with a 5-layer decision produces:
 - One `NN_stage-name/` folder per stage, each containing `CONTEXT.md`, `references/`, and `output/`.
 - `references/` -- shared cross-stage references.
 - `inputs/` -- always created, always routed. Receives client files, decision notes, incoming material.
-- `_config/` and `shared/` folders.
+- `_config/` and `_shared/` folders.
+- `_templates/` folder, only when the chosen archetype's overlay identifies a repeating unit of work.
 - `specs/` -- spec documents from Stage B.
 - `setup/questionnaire.md`, `setup/interview.md`, `setup/architecture-brief.md`.
 

@@ -6,11 +6,13 @@
 
 ## Stages overview
 
-| Stage | Folder | Status | Brief description |
-|---|---|---|---|
-| Stage 1: {{STAGE_1_NAME}} | {{STAGE_1_FOLDER}}/ | Not started | {{STAGE_1_DESCRIPTION}} |
-| Stage 2: {{STAGE_2_NAME}} | {{STAGE_2_FOLDER}}/ | Not started | {{STAGE_2_DESCRIPTION}} |
-| Stage 3: {{STAGE_3_NAME}} | {{STAGE_3_FOLDER}}/ | Not started | {{STAGE_3_DESCRIPTION}} |
+| Stage | Folder | Brief description |
+|---|---|---|
+| Stage 1: {{STAGE_1_NAME}} | {{STAGE_1_FOLDER}}/ | {{STAGE_1_DESCRIPTION}} |
+| Stage 2: {{STAGE_2_NAME}} | {{STAGE_2_FOLDER}}/ | {{STAGE_2_DESCRIPTION}} |
+| Stage 3: {{STAGE_3_NAME}} | {{STAGE_3_FOLDER}}/ | {{STAGE_3_DESCRIPTION}} |
+
+Stage completion is not tracked in this table: a stage is complete once its `output/` folder holds files other than `.gitkeep`. Check each stage folder directly to see which have finished.
 
 ## What good looks like
 

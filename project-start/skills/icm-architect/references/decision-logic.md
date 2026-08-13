@@ -151,7 +151,7 @@ The override step is part of Group 7 in the question protocol. The skill must:
   references/                  (Layer 3: shared cross-stage references)
   inputs/                      (always created: client files, decision notes, references)
   _config/
-  shared/
+  _shared/
   specs/                       (spec documents from Stage B)
   setup/
     questionnaire.md

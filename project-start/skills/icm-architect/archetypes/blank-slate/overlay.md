@@ -36,6 +36,10 @@ The routing table is built entirely from the builder's answers. Each workspace f
 
 All fields drive adaptation. The blank-slate archetype has no defaults to fall back to; every element of the generated workspace is drawn from questionnaire answers.
 
+## Repeating unit of work
+
+**No default, by design.** Blank-slate never assumes a layer model, and it never assumes a repeating unit either. Do not generate `_templates/` automatically. If the builder's answers to the question protocol describe a repeating unit of work (they mention doing "the same thing" for each new client, project, or piece), ask one additional question, in the same style as the workspace-name and stage-name questions this archetype already asks: "It sounds like you start something new and similar-shaped fairly often. Would a `_templates/` seed folder help, and if so what should a fresh copy contain?" Generate it only on a positive answer, using the builder's own description of the contents.
+
 ## Important note
 
 The blank-slate archetype is the last resort. The skill must attempt all five named archetypes before selecting blank-slate. If any archetype matches even partially, prefer it over blank-slate.
