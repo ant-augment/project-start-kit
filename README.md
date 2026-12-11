@@ -10,7 +10,7 @@ A single-plugin Claude Code marketplace hosting `project-start`: a bootstrap kit
 /reload-plugins
 ```
 
-Before the first run, choose the model ladder: see "Before the first run" in `project-start/README.md`. Then run `/project-start:project-start` in a new project folder to begin.
+To choose a model ladder, see "Choosing the model ladder" in `project-start/README.md`. Run `/project-start:project-start` in a new project folder to begin.
 
 ## What's here
 

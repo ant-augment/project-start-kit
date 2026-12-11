@@ -184,7 +184,18 @@ File names are identifiers, not prose. Renaming a file is never a valid fix for 
 
 ## Model tiering
 
-This workspace uses a three-tier capability model. All workspace files name tiers by capability only (top, mid, light). Model aliases for each tier are recorded solely in the `icm-architect` skill's `models.config.md`, which sits in that skill's own folder wherever the skill is installed. To change which model handles a tier, edit that file. No other file needs to change. If the skill arrived inside a plugin, a plugin update replaces that file, so repeat the edit after updating.
+This workspace uses a three-tier capability model. All workspace files name tiers by capability only (top, mid, light). The model alias for each tier comes from a ladder table in the `icm-architect` skill's `models.config.md`. Which ladder this workspace uses is set on the next line, in this file.
+
+**Model ladder for this workspace: kit default**
+
+`kit default` means the ladder named on the `Active ladder:` line of `models.config.md`. To choose a ladder for this workspace, replace `kit default` on the line above with the name of a ladder in that file, for example `standard`, and change nothing else. The line above then decides, whatever `models.config.md` says. It belongs to this project: a plugin update does not change it, and changing it edits no file outside this project.
+
+**Resolving a tier.** When you need the model for a tier, do these in order:
+
+1. Read the ladder line above. Any value other than `kit default` names the ladder in force for this workspace.
+2. Load the `icm-architect` skill that belongs to this workspace's kit, and run none of its modes. A plugin lists it as `<plugin-name>:icm-architect`, under the same plugin name as `project-scoping`; a kit copy has it in this project at `.claude/skills/icm-architect/`. When the skill loads you are given a line that begins `Base directory for this skill:`. Read `models.config.md` in that folder. Do not search the disk for a file of that name: a machine can hold other copies, and one found that way may not be the copy in use.
+3. Before you act on the alias, tell the builder in one line: the ladder in force, whether it came from the line above or from the kit default, the alias, and the full path of the `models.config.md` you read.
+4. Stop and tell the builder, without guessing, using a different model or falling back to another ladder, if the line above names a ladder that file does not have, if you cannot load the skill or find the file in its folder, or if a call that uses the alias is refused.
 
 **Auto-delegate instruction.** When a session recognises that a task belongs to a different tier than the current model, it should delegate: spawn a subagent at the appropriate tier for the task, or ask the user to invoke the relevant model directly. Do not silently execute a top-tier task on a light model because it was convenient.
 

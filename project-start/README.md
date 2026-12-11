@@ -14,17 +14,15 @@ Full pattern documentation (what it does, when to use it, the worked example) li
 
 Or point Claude Code at this plugin directory directly if you cloned the repo locally instead.
 
-## Before the first run: choose the model ladder
+## Choosing the model ladder
 
-Nothing in the run asks you to do this, so do it now. The kit ships with its fable model ladder active. If `fable` is not available to your account, switch one line in the `icm-architect` skill's `models.config.md` to the standard ladder first, or every task routed to the top tier will fail. If `fable` is available, read that file's notes on cost and data-retention terms before leaving it active.
+Nothing has to be chosen before the first run. The kit's default is its fable model ladder, and Stage D's summary names the ladder in force for your workspace and how to change it.
 
-To find the file, ask the session to load the `project-start:icm-architect` skill, to run none of its modes, and to report the line it is given that begins `Base directory for this skill:`. The file is `models.config.md` in that folder. A machine can hold more than one copy of it, and only that one is in use.
+After the run, the choice lives in your project, not in the plugin: one line in the generated root `CLAUDE.md`, inside `## Model tiering`, reads `**Model ladder for this workspace: kit default**`. If `fable` is not available to your account, replace `kit default` with `standard`, or every task routed to the top tier will fail. That is an ordinary edit to a file in your project, and it survives plugin updates.
 
-The switch does not last. Each plugin update puts the fable ladder back, with no error and no message, so check the `Active ladder:` line after every update. `docs/project-start/README.md` has the detail.
+`kit default` means the `Active ladder:` line in the `icm-architect` skill's `models.config.md`, inside the plugin. Each plugin update puts the fable ladder back there, so set the ladder on the workspace line rather than in the plugin's file. If you do change the plugin's file, Claude Code may ask your permission (approve it) or block the edit, in which case make the one-word change yourself at the path the session gives you. The permission prompt itself was not observed in testing. `docs/project-start/README.md` has the detail.
 
-Claude Code protects files inside a plugin. When the session goes to change the file it may ask for your permission: approve it. If it says the edit was blocked instead, make the one-word change yourself in the file at the path the session gave you.
-
-Known in this version: Claude Code keeps more than one copy of the models file, and a new session may read a copy other than the one you switched. After switching, ask a new session which ladder is active and the full path of the file it read, and compare that path with the one you changed.
+Known in this version: in a repository shared through Git, where you have this plugin and teammates rely on a kit copy of the drift hook, do not run the duplicate-hook test's removal steps; keep the kit copy's wiring and turn the plugin off for that project. See `docs/project-start/CHANGELOG.md`.
 
 ## Running it
 
