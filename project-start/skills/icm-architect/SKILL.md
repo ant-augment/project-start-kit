@@ -1,7 +1,7 @@
 ---
 name: icm-architect
 description: Fires only in a workspace that has, or is about to have, a root CLAUDE.md governed by the ICM method. Does not fire for source-tree scaffolding (creating a src/ layout, a repo skeleton, or a dependency setup), for updating documentation content to match code changes, for migrating an existing non-ICM folder into ICM structure (this skill has no migrate mode), or for adding a plain descriptive CLAUDE.md to a code repository. Use whenever a user wants to scaffold an ICM workspace from scratch, inject governance blocks into an existing CLAUDE.md, audit an existing ICM workspace for drift, or run the Stage C + Stage D phases of /project-start. Also use to install the automatic drift-check hook into an existing ICM workspace, when a user asks for routing or docs to stay in sync, self-heal, or be checked automatically rather than by running a command by hand. Triggers on "/project-start" (Stages C+D), "/icm-sync", "scaffold an ICM workspace", "set up a governed CLAUDE.md project folder", "audit this ICM workspace for drift", "sync the ICM routing docs", "is the routing stale in this workspace". Runs in three modes: init (creates a workspace from questionnaire answers), governance-injection (injects the four governed blocks and activates hooks), and sync (audits an existing workspace and offers drift fixes). May decline to scaffold at Stage C when a workspace is not warranted for the work described; see Init mode Step 0. Always read this file before running any command.
-version: 0.3.0
+version: 0.3.1
 ---
 
 # ICM Architect
@@ -155,7 +155,7 @@ Do not deviate from this order. Each file may reference the previous.
 9. Workspace folders (3-layer) or confirm stage folders are created (5-layer).
 10. `specs/` folder if `setup/architecture-brief.md` exists and specs are not yet written.
 
-After writing all files, perform a self-check: for every file path mentioned in a routing table entry in CLAUDE.md, confirm the file exists. Report the result to the builder.
+After writing all files, perform a self-check: for every file path mentioned in a routing table entry in CLAUDE.md, confirm the file exists. Report the result to the builder. A routing entry containing a `<placeholder>` segment (for example `brands/<brand>/links.md`) stands for one file per client, brand or commission, so it is a pattern and not a file, and this check skips it. Route a per-instance file in that placeholder form, never as a bare filename in a parenthetical, because the hook reads every bare `.md` name in a routing cell as a file at the workspace root.
 
 ---
 
@@ -225,14 +225,68 @@ If no variant was given, replace it with `British English (UK)` and note in the 
 
 ---
 
-### Step 3: Verify the hook files
+### Step 3: Verify hook registration
 
-This step verifies; it does not write. The hook files are part of `bootstrap-kit/`'s initial copy (`INSTALL.md` Step 1), already at `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` before `/project-start` ever ran. There is no `./templates/hooks/` in this skill: the hook is not a template this step fills in, it is a file the builder already has. Writing a fresh copy here would either trigger the per-file overwrite confirmation required by the Hard Rules below, or silently diverge from whatever the builder actually has in place. Neither is acceptable, so do not write.
+This step verifies; it does not write. There is no `./templates/hooks/` in this skill: the hook is not a template this step fills in, it is a file that arrives by one of two routes. Writing, repairing, moving or deleting a hook file or a settings entry here would either trigger the per-file overwrite confirmation required by the Hard Rules below, or silently diverge from whatever the builder actually has in place. Neither is acceptable, so do not write. Report what you find.
 
-Verify, and report any mismatch rather than silently fixing it:
-1. `.claude/hooks/icm-drift-check.sh` exists.
-2. `.claude/settings.json` exists and its `PostToolUse` hook's `command` field references `.claude/hooks/icm-drift-check.sh` at that exact path (case and location must match; a mismatch means the hook is wired to a script that will not run, and the failure is silent -- no error, the check simply never fires).
-3. If either file is missing or the path in `command` does not match, stop and tell the builder to re-run `INSTALL.md` Step 1 before continuing. Do not write a substitute copy from memory: this skill does not carry the hook's content, `bootstrap-kit/hooks/` does.
+**The two registrations.** The drift hook can be registered in two ways, and a workspace should have exactly one:
+- **Plugin:** the kit arrived inside a plugin, whose own `hooks/hooks.json` calls the plugin's copy of `icm-drift-check.sh` through `${CLAUDE_PLUGIN_ROOT}`.
+- **Kit copy:** `bootstrap-kit/` was copied into the project, so the script sits at `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` calls it (`INSTALL.md` Step 1).
+
+Two registrations in one workspace make the check run twice on every Write or Edit. This step cannot read environment variables (you have Read, Write, Edit and Glob only), so it works out which route applies from files and from what the session can see.
+
+**Where is this skill running from?** The directory this skill was loaded from is the base you already use to resolve `./references/...` (given when the skill was loaded, or known because you read `SKILL.md` by path). Paths in this step are stated as either relative to the project root or relative to this skill's own directory.
+- If this skill's directory is `<project root>/.claude/skills/icm-architect`, it is running as a **kit copy**.
+- If it is anywhere else, it is running as a **plugin install**, and the plugin root is the folder two levels above this skill's directory (a packaged plugin keeps its skill at `<plugin root>/skills/icm-architect/`).
+- If the skill text reached you with no path at all, ask the builder one question: "Did you install project-start as a plugin, or copy bootstrap-kit into this project?" Take the answer on their word, and say in your summary that it was taken on the builder's word.
+
+**Plugin evidence, `P`** (one of three values):
+- `files`: this skill is a plugin install, `<plugin root>/hooks/hooks.json` exists, a `PostToolUse` command in it names `icm-drift-check.sh` through `${CLAUDE_PLUGIN_ROOT}`, and the script exists under the plugin root (expected at `<plugin root>/hooks/project-start/icm-drift-check.sh`). Do not match on exact quoting in the command string; match on the two names.
+- `listed`: no file check was possible, but there is weaker evidence of a plugin. Either this skill is a kit copy and your own list of available skills or slash commands shows a plugin-namespaced copy of this kit, or the skill's location could not be determined and the builder answered "plugin" to the question above. A builder who answers "copy" is treated as a kit copy. A plugin-namespaced copy of this kit means one plugin name under which your list shows `<plugin-name>:icm-architect` together with `<plugin-name>:project-scoping` or `<plugin-name>:project-start`. Entries under different plugin names do not add up, and an entry ending `:icm-architect`, `:icm-sync` or `:project-start` without that pairing does not count: other kits ship skills and commands with those names and register no drift hook. Those give `none`. `listed` is weaker evidence and must be reported as such. It does not show that the plugin is this kit, that it is enabled for this project, or that its hook runs.
+- `none`: neither of the above. `none` means you saw no plugin registration. It does not mean none exists: when this skill is a kit copy it cannot read the plugin registry, and your list of skills and commands is not proof either way.
+
+**Local evidence, `L`** (files in the project, relative to the project root; one of three values):
+- `wired`: `.claude/hooks/icm-drift-check.sh` exists and `.claude/settings.json` has a `PostToolUse` command referencing `.claude/hooks/icm-drift-check.sh` at that exact path (case and location must match).
+- `broken`: `.claude/settings.json` has a command naming `icm-drift-check.sh`, but not at that exact path, or the script is not there. A mismatch means the hook is wired to a script that will not run, and the failure is silent: no error, the check simply never fires.
+- `absent`: `.claude/settings.json` is missing or names no `icm-drift-check.sh`. A stray, unwired script file counts as absent, and you mention it.
+
+**Outcomes.** Find the row for `P` and `L`:
+
+| `P` | `L` | This step | What you tell the builder |
+|---|---|---|---|
+| `files` | `absent` | Continues | The plugin registers the hook. Name the `hooks.json` and the script you checked. No local hook files exist or are needed. Nothing was written. |
+| `none` | `wired` | Continues | The kit copy registers the hook, at the path you checked. Then say what you looked at for a plugin and did not see, as an observation and not a conclusion (when this skill is a kit copy: no plugin copy of this kit shows in this session's list of skills and commands, and the plugin registry cannot be checked from here). Then add one standing sentence: if a plugin that bundles this kit is ever enabled for this project as well, the check will run twice per edit, and the local hook wiring should be removed then. Never call this outcome a single, sole or only registration, and never say that no plugin is present. |
+| `files` | `wired` | Continues, **with a double-registration warning** | See the warning below. |
+| `listed` | `wired` | Continues | The kit copy registers the hook, at the path you checked; that much was read from files. Then give the plugin note below. Do not give the double-registration warning, do not say the plugin registers the hook, and do not tell the builder to remove anything except as the last step of the test in the note. Never call this outcome a single, sole or only registration either. |
+| `files` | `broken` | Continues | The plugin registers the hook. The local entry in `.claude/settings.json` points at a script that is not there (name the mismatch): tell the builder to remove that entry, not repair it. |
+| `none` | `absent` or `broken` | **Stops before Step 4** | See the stop message below. |
+| `listed` | `absent` or `broken` | **Stops before Step 4** | The stop message below, including its item 6. Do not say the plugin registers the hook: that was not checked. When `L` is `broken`, do not tell the builder to remove the local entry; which fix they choose decides that. |
+
+Four rules hold across the table:
+- This step continues only on evidence read from files: `P` is `files`, or `L` is `wired`. It stops in every other case, whether `P` is `none` or `listed`.
+- `listed` never changes what this step does. It never makes this step continue, never counts as the plugin registering the hook, and never leads to the double-registration warning. On `listed` evidence the only thing added to your message is the plugin note, and the only removal you may mention is the one at the end of the test in that note, after the builder has seen two directives.
+- This step never writes, repairs, moves or deletes a hook file or a settings entry, and it never offers to. Do not ask whether the builder would like you to remove, repair or copy anything, here or in Step 4. It verifies and reports; any change is the builder's to make after this stage.
+- This step never claims a single registration it could not check, and on the `none`, `wired` row it could not: seeing no plugin copy in your list of skills and commands is not a check of the plugin registry. On that row, nothing in your message, including a heading or a summary label, may say or imply that there is one registration, that the check runs once per edit, or that no plugin is present. Report what you looked at and did not see, then give the standing sentence. `listed` is always labelled as identified from the session's command list or the builder's answer rather than from files. In the stop message, say that no plugin registration was found, never that none exists.
+
+**The double-registration warning** (only when `P` is `files` and `L` is `wired`) **must say:**
+1. The check runs twice on every Write or Edit, in words a non-developer can follow (for example, every edit gets checked two times and any drift report appears twice).
+2. The copy to remove is the local one, named in full: `.claude/hooks/icm-drift-check.sh`, and the `PostToolUse` entry that calls it in `.claude/settings.json`.
+3. The plugin's registration stays.
+4. This step has removed nothing.
+
+**The plugin note** (whenever `P` is `listed`) **must say:**
+1. What you saw and where it came from: the namespaced entries, named, from this session's list of skills and commands, or that the builder said the kit was installed as a plugin. Say that this is weaker evidence than reading the plugin's files: it does not show that the plugin is this kit, that it is enabled for this project, or that its hook runs.
+2. When `L` is `wired`: that the drift check may therefore be running twice on every Write or Edit, that this step could not tell, and that nothing should be removed yet.
+3. When `L` is `wired`, how the builder finds out, in an ordinary session after this stage: ask the session to add one deliberately stale row to the routing table in `CLAUDE.md` (a row naming a file that does not exist, for example `references/hook-test.md`) and to say how many `DRIFT-1a` directives naming that file arrived after that one edit. Two means both registrations are live: only then remove the local copy, meaning `.claude/hooks/icm-drift-check.sh` and the `PostToolUse` entry that calls it in `.claude/settings.json`, and keep the plugin's. One or none means the check is not running twice: remove nothing. Either way, have the test row deleted afterwards.
+4. That this step has removed nothing and written no hook file.
+
+**The stop message must say:**
+1. What was looked for and not found, each item named (the plugin's `hooks/hooks.json` entry and script, and the local `.claude/hooks/icm-drift-check.sh` and its `.claude/settings.json` entry).
+2. The two fixes, each labelled with the install mode it applies to: install or update a plugin that bundles this kit (it registers the hook itself); or copy the kit's `hooks/icm-drift-check.sh` to `.claude/hooks/icm-drift-check.sh` and its `hooks/settings.json` to `.claude/settings.json` (the kit's `INSTALL.md`, Step 1).
+3. A warning that if the plugin is already installed and enabled, the builder should run the plugin's own command instead of copying the hook, or the check will run twice.
+4. When `L` is `broken`, the exact mismatch (what `.claude/settings.json` names, against what is expected).
+5. That no substitute hook was written. Do not write one from memory: this skill does not carry the hook's content, the kit and the plugin do.
+6. When `P` is `listed`: items 1 and 4 of the plugin note; that the plugin fix in item 2 is the one to try first, by running this stage from the plugin's own command or skill (`/<plugin-name>:project-start`, or the `<plugin-name>:icm-architect` skill), because run from the plugin this step can read the plugin's hook files; and that the kit-copy fix in item 2 is for a builder who is not using the plugin.
 
 ---
 
@@ -240,13 +294,13 @@ Verify, and report any mismatch rather than silently fixing it:
 
 - Confirm all four governed blocks are present in CLAUDE.md in the correct order.
 - Confirm `inputs/` exists and is in the routing table. Confirm `_templates/`, where the archetype overlay calls for it, exists and is in the routing table too.
-- Confirm `.claude/settings.json`'s command references `.claude/hooks/icm-drift-check.sh` at the exact path verified in Step 3.
+- Confirm the hook registration outcome recorded in Step 3 (the Step 3 row that applied, with its labels) and that nothing in this stage wrote, repaired or removed a hook file or a settings entry.
 - Confirm `specs/` contains at least one spec file (or is empty with a note if Stage B was skipped).
 
 Tell the builder:
 - What was injected.
-- What hook files were written and where.
-- Next step: "Begin by reading CLAUDE.md, then CONTEXT.md. Run `/icm-sync` after your first working session to check for any drift the hook did not catch."
+- How the drift hook is registered, repeating what Step 3 told the builder for the row that applied, with its labels and its standing sentence, warning or plugin note intact. Add no claim that Step 3 did not make: the kit-copy outcome is never summarised as a single or only registration. Also say that this stage wrote no hook file.
+- Next step: "Begin by reading CLAUDE.md, then CONTEXT.md. Run `/icm-sync` (`/<plugin-name>:icm-sync` on a plugin install) after your first working session to check for any drift the hook did not catch."
 
 ---
 
@@ -336,7 +390,7 @@ After all fixes are applied, summarise: number fixed, number skipped, number dec
 - Never overwrite an existing file without explicit per-file builder confirmation.
 - In init mode, emit the Archetype caveat paragraph when confidence is medium, low, or by-elimination. Suppress it when confidence is high.
 - Always embed the maintenance protocol verbatim. Never paraphrase or abbreviate it.
-- Always run the self-check after init: confirm every routing table path resolves to an existing file.
+- Always run the self-check after init: confirm every routing table path resolves to an existing file (placeholder patterns excepted; see init mode Step 4).
 - Always run the walk test after init (see `./references/walk-test.md`), immediately after the self-check and before governance injection. The self-check proves the workspace is not broken; the walk test proves it is navigable. They answer different questions and neither replaces the other.
 - Always create `inputs/` and route it. No workspace leaves init mode without `inputs/`.
 - Model IDs appear only in `./models.config.md`. Tiers are named top, mid, and light everywhere else.

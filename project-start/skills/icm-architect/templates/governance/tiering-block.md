@@ -1,6 +1,6 @@
 ## Model tiering
 
-This workspace uses a three-tier capability model. All workspace files name tiers by capability only (top, mid, light). Model aliases for each tier are recorded solely in `.claude/skills/icm-architect/models.config.md`. To change which model handles a tier, edit that file. No other file needs to change.
+This workspace uses a three-tier capability model. All workspace files name tiers by capability only (top, mid, light). Model aliases for each tier are recorded solely in the `icm-architect` skill's `models.config.md`, which sits in that skill's own folder wherever the skill is installed. To change which model handles a tier, edit that file. No other file needs to change. If the skill arrived inside a plugin, a plugin update replaces that file, so repeat the edit after updating.
 
 **Auto-delegate instruction.** When a session recognises that a task belongs to a different tier than the current model, it should delegate: spawn a subagent at the appropriate tier for the task, or ask the user to invoke the relevant model directly. Do not silently execute a top-tier task on a light model because it was convenient.
 

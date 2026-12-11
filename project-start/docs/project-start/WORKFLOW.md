@@ -1,13 +1,17 @@
 # project-start workflow
 
-This document describes the runtime flow from the moment the builder runs `/project-start` to the moment the governed workspace is ready. It is written for someone who has installed `bootstrap-kit/` and is about to run the command for the first time.
+This document describes the runtime flow from the moment the builder runs `/project-start` to the moment the governed workspace is ready. It is written for someone who has installed the kit, either by copying `bootstrap-kit/` into a project or as a plugin that bundles it, and is about to run the command for the first time. Where the two routes differ, this document says so; plugin users type the namespaced command (`/<plugin-name>:project-start`).
 
 ---
 
 ## Prerequisites
 
-- You have copied `bootstrap-kit/` into an empty project folder, with the hook at `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` (the only supported location as of 0.3.0; the hook is invoked via `sh`, so no executable bit is required).
-- You have an active Claude Code session in that folder.
+Pick one route, never both.
+
+- **Kit copy:** you have copied `bootstrap-kit/` into an empty project folder, with the hook at `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` (the only supported location for a kit copy; the hook is invoked via `sh`, so no executable bit is required).
+- **Plugin:** a plugin that bundles this kit is installed and enabled. It supplies the commands, the skills and the hook registration, so nothing is copied into the project. Run `/<plugin-name>:project-start`.
+- Either way, you have an active Claude Code session in the project folder.
+- Either way, you have chosen the model ladder. The kit ships with its fable ladder active, nothing in the run asks you to choose, and an account without `fable` must switch one line before the first run. `README.md`, "Before the first run", says how, and what a plugin update does to the choice.
 
 See `bootstrap-kit/INSTALL.md` if you have not done these steps yet.
 
@@ -87,7 +91,7 @@ The four governed blocks are injected into the root `CLAUDE.md` in this order:
 3. **Anti-AI writing block.** Em-dash ban, hype-word blacklist, no "just/simply", English variant filled from your Stage A answer. Injected from `templates/governance/anti-ai-block.md`.
 4. **Model-tiering block.** Task classes per tier (top, mid, light) plus auto-delegate instruction. Injected from `templates/governance/tiering-block.md`.
 
-The hook files are verified, not written: `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` came from the Step 1 copy in `INSTALL.md`, before `/project-start` ever ran. Stage D confirms `settings.json`'s `PostToolUse` command points at the hook script at its actual path, and stops rather than improvising a replacement if either file is missing.
+Hook registration is verified, not written. Stage D works out where the skill is running from. On a plugin install it checks the plugin's `hooks/hooks.json` and script; on a kit copy it checks that `.claude/hooks/icm-drift-check.sh` exists and `.claude/settings.json`'s `PostToolUse` command points at it at that exact path (both came from the Step 1 copy in `INSTALL.md`, before `/project-start` ever ran). If it reads both registrations from files (it is running from the plugin and the project also has a wired kit copy), Stage D carries on but warns that the check runs twice on every edit and names the local copy to remove (`.claude/hooks/icm-drift-check.sh` and its `PostToolUse` entry in `.claude/settings.json`); it removes nothing itself and does not offer to. Stage D stops, and writes no substitute hook, when it can read neither registration from files; its message then names both fixes, labelled by install mode. From a kit copy it cannot read a plugin's files, so it looks at the session's own list of skills and commands, or asks you. What it sees there is weaker evidence and never decides the outcome: Stage D does not continue on it, does not say the plugin registers the hook, and does not tell you to remove the local wiring. It tells you how to check instead: ask the session to add one deliberately stale routing row, and if two `DRIFT-1a` directives arrive for that one edit, both registrations are live and the local copy can go.
 
 The skill writes the `specs/` folder contents if not already written.
 
@@ -103,7 +107,7 @@ After Stage D, the `icm-drift-check.sh` hook runs automatically after every `Wri
 
 The hook checks four structural drift patterns:
 
-1. **Stale routing entry.** A path in the `CLAUDE.md` routing table does not exist on disk. This check depends on the routing section being headed exactly `## Routing table`; if that heading is not found but the workspace is otherwise in scope, the hook reports `DRIFT-1a-SKIPPED` instead of silently reporting nothing, so a missing or renamed heading is visible rather than indistinguishable from a clean pass.
+1. **Stale routing entry.** A path in the `CLAUDE.md` routing table does not exist on disk. This check depends on the routing section being headed exactly `## Routing table`; if that heading is not found but the workspace is otherwise in scope, the hook reports `DRIFT-1a-SKIPPED` instead of silently reporting nothing, so a missing or renamed heading is visible rather than indistinguishable from a clean pass. A routing entry containing a `<placeholder>` segment, such as `brands/<brand>/links.md`, stands for one file per brand and is skipped rather than reported as missing.
 2. **Undocumented new top-level file.** A file or folder exists at the workspace root but is not documented as a path in the `## Routing table` or `## Folder structure` section specifically; a mention anywhere else in `CLAUDE.md`, such as ordinary prose, does not count. If neither section heading is found, the hook reports `DRIFT-1b-SKIPPED` for the same reason as 1a above.
 3. **Dead MD link.** A `.md` file contains a link to another `.md` file that does not exist. Link syntax inside fenced code blocks (backtick or tilde, tracked by fence length so a longer fence containing a shorter same-character run does not close it early) and inside inline code spans is excluded, as is any target listed in an optional root `.icm-drift-ignore` file.
 4. **Missing stage `CONTEXT.md`.** A numbered stage folder (`NN_*`) exists but has no `CONTEXT.md`.
@@ -161,6 +165,8 @@ Run `/icm-sync` periodically or after any major structural change.
 
 **Leaving the English variant blank.** If you skip the English variant question, the anti-AI block will contain a placeholder. Fill it in manually before your first working session, or run `/project-start` again with a clearer answer to the variant question.
 
-**Placing the hook somewhere other than `.claude/hooks/`.** The hook is invoked as `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/icm-drift-check.sh"`, so no executable bit is required, but the path in `.claude/settings.json` must match exactly. A hook at the workspace root with `settings.json` still pointing at `.claude/hooks/` (or vice versa) fails silently: no error, the check simply never fires.
+**Installing the hook twice.** If a plugin that bundles this kit is enabled, its hook is running, and the project also has the copied hook wired in `.claude/settings.json`, every Write or Edit is checked two times and any drift report appears twice. Confirm that before removing anything, because an enabled plugin does not show that its hook runs: ask the session to add one deliberately stale routing row, to make no other change, and to say how many `DRIFT-1a` directives arrived for that one edit. Fix, only if two arrived: remove the local copy, meaning `.claude/hooks/icm-drift-check.sh` and the `PostToolUse` entry that calls it in `.claude/settings.json`, and keep the plugin's registration. If one or none arrived, remove nothing. `bootstrap-kit/INSTALL.md`, "Ongoing use", gives the full steps.
+
+**Placing the kit-copy hook somewhere other than `.claude/hooks/`.** (Kit copy only.) The hook is invoked as `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/icm-drift-check.sh"`, so no executable bit is required, but the path in `.claude/settings.json` must match exactly. A hook at the workspace root with `settings.json` still pointing at `.claude/hooks/` (or vice versa) fails silently: no error, the check simply never fires.
 
 **Forgetting to update `models.config.md`.** When a new model releases or an old one is deprecated, open `models.config.md` and update the alias column. No other file needs changing. Tiers are always named by capability (top, mid, light) everywhere else.

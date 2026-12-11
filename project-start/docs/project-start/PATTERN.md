@@ -6,7 +6,7 @@ description: >
   maintenance protocol, stance, anti-AI writing rules, and model-tiering, with a PostToolUse
   hook that self-heals routing drift (emits additionalContext to the session). Supersedes
   icm-init for new projects. Use it at the very start of a new project, before any code.
-version: 0.6.1
+version: 0.6.2
 tags: onboarding, icm, project-setup, model-tiering, governance, hooks
 ---
 
@@ -83,7 +83,7 @@ The Interpretable Context Methodology is described in Van Clief and McDermott, *
 
 ### Role 4: Governance Injector (Stage D)
 
-**Responsibility.** Inject the four governed blocks into the root `CLAUDE.md` in the correct order, write the `specs/` folder with the authored specs, activate hooks by writing `settings.json`.
+**Responsibility.** Inject the four governed blocks into the root `CLAUDE.md` in the correct order, write the `specs/` folder with the authored specs, and confirm the drift hook is registered, either by the plugin that bundles this kit or by the kit copy in the project. This role verifies registration and never writes hook files.
 
 **Suggested model.** Sonnet or better.
 
@@ -93,21 +93,21 @@ The Interpretable Context Methodology is described in Van Clief and McDermott, *
 - [ ] Root `CLAUDE.md` contains the four governed blocks in order: maintenance protocol, stance block, anti-AI block, tiering block.
 - [ ] The anti-AI block's English variant placeholder is filled from the interview answer.
 - [ ] `specs/` folder exists with one spec file per deliverable.
-- [ ] `.claude/settings.json`'s `PostToolUse` hook is wired to `.claude/hooks/icm-drift-check.sh` at that exact path -- the only supported location as of 0.3.0.
-- [ ] Hook script and `settings.json` were verified against the copy `INSTALL.md` Step 1 placed, not freshly written by this stage.
+- [ ] The drift hook is registered by exactly one route: a plugin that bundles this kit (its `hooks/hooks.json` calls the plugin's own copy through `${CLAUDE_PLUGIN_ROOT}`), or a kit copy (`.claude/settings.json`'s `PostToolUse` entry calls `.claude/hooks/icm-drift-check.sh` at that exact path, the only supported location for a kit copy).
+- [ ] Registration was verified, not written. If both routes were read from files, the builder was warned that the check runs twice per edit and told to remove the local copy (`.claude/hooks/icm-drift-check.sh` and its `.claude/settings.json` entry). If a plugin was seen only in the session's list of skills and commands, the builder was told how to confirm it before removing anything.
 
 ---
 
 ## Coordination
 
-**Starting condition.** The builder has copied `bootstrap-kit/` into an empty project folder and runs `/project-start`.
+**Starting condition.** The builder has either copied `bootstrap-kit/` into an empty project folder, or installed and enabled a plugin that bundles this kit, and runs `/project-start` (`/<plugin-name>:project-start` on a plugin install).
 
 **Order of operations.**
 
 1. `/project-start` loads the `project-scoping` skill and runs it in interview mode (Stage A). The skill records the transcript verbatim to `setup/interview.md`.
 2. `project-scoping` switches to spec-authoring mode (Stage B). The builder confirms the specs. Specs are written to `specs/`.
 3. `/project-start` then loads the `icm-architect` skill and runs it in init mode (Stage C). The architect reads `setup/interview.md` to inform questionnaire answers. It proposes a plan and waits for builder confirmation before writing any files.
-4. `icm-architect` runs governance injection (Stage D). The four governed blocks are injected into `CLAUDE.md`. The hook files are verified against the copy `INSTALL.md` Step 1 already placed, not written fresh.
+4. `icm-architect` runs governance injection (Stage D). The four governed blocks are injected into `CLAUDE.md`. Hook registration is verified (the plugin's, or the kit copy that `INSTALL.md` Step 1 placed), never written.
 5. The skill performs a self-check: every routing table path resolves to a file. It then confirms completion to the builder.
 
 **Shared state.** `setup/interview.md` is the handoff artefact between Stage A/B and Stage C/D. It carries the verbatim transcript and a structured summary used by `icm-architect` to pre-fill questionnaire answers.
@@ -117,7 +117,7 @@ The Interpretable Context Methodology is described in Van Clief and McDermott, *
 - Stage B writes `specs/*.md`. Stage C reads the specs to understand deliverable shape.
 - Stage C writes all structural files. Stage D edits `CLAUDE.md` to inject the governed blocks.
 
-**Terminating condition.** The root `CLAUDE.md` contains all four governed blocks, all routing table paths resolve, `inputs/` exists and is routed, `specs/` contains at least one spec, and `settings.json` is present with the hook wired.
+**Terminating condition.** The root `CLAUDE.md` contains all four governed blocks, all routing table paths resolve, `inputs/` exists and is routed, `specs/` contains at least one spec, and the drift hook is registered, by the plugin or by a wired kit copy.
 
 **Fan-out note.** Subagents cannot spawn subagents in Claude Code. All stage transitions happen in the main session. The command files load the skills; the skills contain all stage logic.
 
@@ -143,20 +143,48 @@ The example uses a tea brand launch (Camellia & Co.) as the project. It demonstr
 
 This pattern ships as a portable `bootstrap-kit/`. The adaptation guide below assumes you are sitting in an empty project folder in a workspace that does not look like the forge.
 
-**Step 1: Copy the bootstrap kit.**
+**If the kit arrived inside a plugin.**
+
+Skip Step 1 and the settings check in Step 5; the plugin supplies the commands, the skills and the hook. The commands are namespaced: run `/<plugin-name>:project-start` and, later, `/<plugin-name>:icm-sync`. The plugin registers the drift hook itself, so do not also copy the kit's hook into the project, or every check runs twice. The models config lives inside the plugin and is replaced when the plugin updates, so a ladder choice or rebinding made in Step 2 is undone by each update, with no error and no message, and has to be checked and repeated. Step 2 says how to find the copy in use. Everything else below applies unchanged.
+
+**If you are building a plugin that bundles this kit.**
+
+Stage D recognises one plugin layout. A hook registered another way may still fire, but Stage D will not find it and will report that it found no plugin registration. The plugin must carry the two skills at `skills/icm-architect/` and `skills/project-scoping/`, the two commands in `commands/`, the hook script at `hooks/project-start/icm-drift-check.sh`, and a `hooks/hooks.json` whose `PostToolUse` entry calls that script through `${CLAUDE_PLUGIN_ROOT}`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/project-start/icm-drift-check.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Do not ship the kit's own `hooks/settings.json` as the plugin's `hooks.json` unchanged. Its command points at `.claude/hooks/` inside the project, which does not exist on a plugin install: the hook would never fire, with no error, and Stage D would find no plugin registration and stop. Hooks declared inline in the plugin's `plugin.json`, or at a custom path, are not recognised by Stage D in this version. After building the plugin, confirm the hook is live before relying on it: in a scratch ICM workspace with no local hook files, ask the session to add one deliberately stale routing row. Exactly one `DRIFT-1a` directive should arrive.
+
+**Step 1: Copy the bootstrap kit (kit copy only).**
 
 Copy the contents of `bootstrap-kit/` into the root of your empty project folder. The kit installs:
 - `.claude/commands/project-start.md`
 - `.claude/commands/icm-sync.md`
 - `.claude/skills/project-scoping/` (with `SKILL.md` and `references/`)
 - `.claude/skills/icm-architect/` (with `SKILL.md`, `references/`, `templates/`, `archetypes/`)
-- `bootstrap-kit/hooks/icm-drift-check.sh` and `bootstrap-kit/hooks/settings.json`, copied to `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` respectively -- the only supported location as of 0.3.0
+- `bootstrap-kit/hooks/icm-drift-check.sh` and `bootstrap-kit/hooks/settings.json`, copied to `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json` respectively -- the only supported location for a kit copy
 
 See `bootstrap-kit/INSTALL.md` for the exact copy commands.
 
 **Step 2: Configure models.**
 
-Open `.claude/skills/icm-architect/models.config.md`. The file maps `top`, `mid`, and `light` tiers to current model aliases. Edit the alias column to match the models available in your workspace. No other file needs changing when you update models.
+Open the `icm-architect` skill's `models.config.md`. On a kit copy it is at `.claude/skills/icm-architect/models.config.md`. On a plugin install it sits inside the plugin, at `skills/icm-architect/models.config.md` under the plugin's own folder. A machine can hold more than one copy of that folder (for example the copy Claude Code downloaded and the copy it runs, or an older version's), and only the copy the skill is loaded from is in use. To reach it, ask the session to load the `<plugin-name>:icm-architect` skill, to run none of its modes, and to report the line it is given that begins `Base directory for this skill:`. The file is `models.config.md` in that folder. Have the session say the file's full path before it changes anything, and read the `Active ladder:` line back from that same path afterwards: a change to any other copy is not picked up by the skill and gives no error. The file carries two ladders that map `top`, `mid` and `light` to model aliases, and one line, `Active ladder:`, selects which is in force. The kit ships with the fable ladder active. If `fable` is not available to your account, this step is required: change that line to `standard` before you run the pattern, or every task routed to `top` will fail. If `fable` is available, read the file's notes on the fable ladder's cost and data-retention terms before leaving it active. On a plugin install the change applies to every project on the machine and is undone by each plugin update, with no error and no message: the fable ladder is active again, and work routed to `top` goes to `fable`. Check the `Active ladder:` line after every update, most of all if you switched because of the data-retention terms, and find the file again the same way, because an update can move it. No other file needs changing when you update models.
 
 **Step 3: Translate roles if you use agents instead of skills.**
 
@@ -177,7 +205,7 @@ In a new Claude Code session in your project folder, run `/project-start`. The c
 After the first run:
 - Fill in the reference files under `references/` with your actual content.
 - Review the anti-AI block in `CLAUDE.md` and adjust the hype-word blacklist to your domain.
-- Verify `.claude/settings.json`'s `command` references `.claude/hooks/icm-drift-check.sh` at that exact path (no executable bit needed; the hook runs via `sh`).
+- Kit copy only: verify `.claude/settings.json`'s `command` references `.claude/hooks/icm-drift-check.sh` at that exact path (no executable bit needed; the hook runs via `sh`).
 - Run `/icm-sync` after your first working session to catch any immediate drift.
 
 **Customising the governance blocks.**
@@ -212,7 +240,7 @@ If you want an existing workspace to match the new convention: rename the folder
 
 **`DRIFT-2` (dead MD links) is scoped to the file the triggering write touched, not the whole workspace.** This is what keeps the hook quiet: a workspace-wide dead-link sweep on every single write is a cost this hook does not carry. `/icm-sync` still covers the full workspace for this pattern. An optional root `.icm-drift-ignore` file (one glob or literal link target per line, `#` comments) lets a workspace declare placeholder targets the check should never flag.
 
-**The hook and its config have exactly one supported location.** `.claude/hooks/icm-drift-check.sh` and `.claude/settings.json`, as of 0.3.0. Earlier versions offered a workspace-root alternative; that hedge is what let the hook script and the `settings.json` command string pointing at it drift apart silently. If you maintain a fork of this pattern with a different convention, the `command` string in `settings.json` and the path documented across `INSTALL.md`, `WORKFLOW.md`, and `icm-architect/SKILL.md`'s Stage D must all agree, or the hook goes silently inert.
+**The hook has two supported registrations, and a workspace should have exactly one.** A kit copy registers it at `.claude/hooks/icm-drift-check.sh`, called from `.claude/settings.json` (the only supported location for a kit copy, as of 0.3.0; earlier versions offered a workspace-root alternative, and that hedge is what let the script and the `settings.json` command string drift apart silently). A plugin registers it through its own `hooks/hooks.json`, which calls the plugin's copy through `${CLAUDE_PLUGIN_ROOT}`. Both together run every check twice per edit. Stage D sees a double registration from files only when it is running from the plugin. When it is running from a kit copy it can only look at the session's own list of skills and commands, which is weaker evidence: it does not show that the plugin is this kit, that it is enabled for this project, or that its hook runs. On that evidence Stage D never continues without a wired local hook, never says the plugin registers the hook, and never advises removing the local wiring. It gives the builder a test (one deliberately stale routing row, added by the session; two `DRIFT-1a` directives for that one edit means both are live) and leaves removal until the test shows two. In a repository shared with people who do not have the plugin, the sensible choice is to keep the kit copy and turn the plugin off for that project. Stage D does not look at workspaces scaffolded earlier, so an older kit-copy workspace on a machine that later gains the plugin will double-run until its local wiring is removed. The hook's own messages name `/icm-sync` bare, and plugin users type the namespaced form `/<plugin-name>:icm-sync`. If you maintain a fork of this pattern with a different convention, the `command` string in `settings.json` and the path documented across `INSTALL.md`, `WORKFLOW.md`, and `icm-architect/SKILL.md`'s Stage D must all agree, or the hook goes silently inert.
 
 **Interview quality depends on builder engagement.** The adversarial interview is only as good as the builder's answers. Sparse one-word answers produce a weaker spec and a less well-adapted workspace. The skill challenges vague answers once; it does not loop indefinitely.
 
@@ -220,7 +248,9 @@ If you want an existing workspace to match the new convention: rename the folder
 
 **Migration is out of scope.** If the project folder already has files, use `icm-init`'s `/icm-migrate` command instead. This pattern assumes an empty or near-empty starting point.
 
-**Model IDs must be kept current.** The `models.config.md` file maps tiers to current model aliases. When new models release or old ones are deprecated, the builder must update this file. The pattern does not self-update model bindings.
+**Model IDs must be kept current.** The `models.config.md` file maps tiers to current model aliases. When new models release or old ones are deprecated, the builder must update this file. The pattern does not self-update model bindings. Under a plugin the file is replaced on every plugin update, so a rebinding or a ladder switch is silently undone and has to be repeated, and this version offers no workspace-level override.
+
+**Placeholder routing entries are skipped, and bare filenames are not.** A routing token containing a `<placeholder>` segment (for example `brands/<brand>/links.md`) stands for one file per client, brand or commission. The hook does not existence-check it and sync mode does not report it as stale; this is the supported way to route a per-instance file. A bare filename in a routing cell is still read as a file at the workspace root, even inside a parenthetical. That is deliberate: deciding that a filename in brackets is commentary would be inference over free English, which the hook's permanent scope forbids. A path wrapped in an HTML inline tag (`<b>CONTEXT.md</b>`) is skipped as if it carried a placeholder, so use Markdown formatting in routing cells.
 
 **English variant is a placeholder.** The anti-AI block's English variant field is filled from the interview answer. If the builder did not answer the English variant question, the placeholder remains and must be filled manually.
 

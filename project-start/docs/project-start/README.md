@@ -40,9 +40,16 @@ Do not use `/project-start` when:
 
 ## Installation
 
+There are two routes. Pick one and never both: using both registers the drift hook twice, and every check then runs twice per edit.
+
+**Plugin.** Install and enable a plugin that bundles this kit. Its commands are namespaced (`/<plugin-name>:project-start`, `/<plugin-name>:icm-sync`), and the plugin registers the drift hook itself, so nothing is copied into your project. Choose the model ladder first (see "Before the first run" below), then run `/<plugin-name>:project-start` in a new Claude Code session.
+
+**Kit copy.**
 1. Copy the contents of `bootstrap-kit/` into the root of your empty project folder.
 2. See `bootstrap-kit/INSTALL.md` for the exact steps and a verification checklist.
 3. Run `/project-start` in a new Claude Code session.
+
+**Before the first run, on either route: choose the model ladder.** Nothing in the run asks you to, so do it now. The kit ships with its fable model ladder active. If `fable` is not available to your account, switch one line in the `icm-architect` skill's `models.config.md` to the standard ladder first, or every task routed to the top tier will fail. If `fable` is available, read that file's notes on cost and data-retention terms before leaving it active. On a plugin install, two more things apply. The file sits inside the plugin and a machine can hold more than one copy of it, so find the copy in use: ask the session to load the `<plugin-name>:icm-architect` skill, to run none of its modes, and to report the line it is given that begins `Base directory for this skill:`. The file is in that folder. And the switch does not last: each plugin update puts the fable ladder back, with no error and no message, so check the `Active ladder:` line after every update. `PATTERN.md`, "Adapting to a new workspace", Step 2, has the detail.
 
 ---
 

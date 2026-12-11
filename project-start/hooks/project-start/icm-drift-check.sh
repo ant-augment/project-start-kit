@@ -1,6 +1,6 @@
 #!/bin/sh
 # icm-drift-check.sh
-# version: 0.6.1
+# version: 0.6.2
 #
 # Keep this string, and the one in the fix-directive footer near the end of this
 # file, in step with the pattern version whenever this script changes. They are
@@ -13,10 +13,16 @@
 # the file this particular write touched (D2), rather than the whole-tree,
 # every-write sweep earlier versions ran. See CHANGELOG.md 0.5.0 for why.
 #
-# Canonical location: .claude/hooks/icm-drift-check.sh, invoked from settings.json
-# via "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/icm-drift-check.sh\"". This is the
-# only supported placement as of 0.3.0; see INSTALL.md "Upgrading" for prior
-# placements and how to move to this one.
+# Supported registrations, two, and a workspace should have exactly one:
+#   - Kit copy: this script at .claude/hooks/icm-drift-check.sh, invoked from the
+#     project's .claude/settings.json via
+#     "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/icm-drift-check.sh\"". This is the
+#     only supported placement for a kit copy as of 0.3.0; see INSTALL.md
+#     "Upgrading" for prior placements and how to move to this one.
+#   - Plugin: the plugin's own hooks/hooks.json invokes the plugin's copy of this
+#     script through ${CLAUDE_PLUGIN_ROOT}.
+# Workspace-root resolution is the same in both (CLAUDE_PROJECT_DIR, then pwd).
+# Two registrations run every check twice per edit, so use one.
 #
 # No installed copy of this script identifies its own version to a human reading
 # a drift report in the terminal; the version above is for a builder diffing two
@@ -409,7 +415,34 @@ else
         case "$line" in
             \|*) line=$(printf '%s\n' "$line" | sed -E 's/^\|[^|]*\|//') || true ;;
         esac
-        paths=$(printf '%s\n' "$line" | grep -oE '[A-Za-z0-9_./][A-Za-z0-9_./-]+\.(md|json|sh)' 2>/dev/null) || true
+        # Placeholder skip. Earlier versions read "brands/<brand>/links.md"
+        # as the path "/links.md" and reported it missing on a correct workspace. The
+        # rules, applied before the path pattern below:
+        #   - An HTML line break (<br>, <br/>, <br />, any letter case) is a
+        #     separator: it becomes a space and is never a placeholder.
+        #   - A placeholder is "<", an ASCII letter, any run of characters other
+        #     than < > and |, then ">". So <brand> and <brand name> are
+        #     placeholders; <!-- -->, </b>, a lone < or >, and -> are not.
+        #   - A routing token is a run delimited by whitespace, |, comma,
+        #     semicolon, ( or ). A placeholder belongs to the token it touches,
+        #     even when the placeholder itself contains spaces (it is collapsed
+        #     to "<>" first, so the split cannot cut it in half).
+        #   - A token containing a placeholder is dropped whole: not checked,
+        #     not reported, not counted. Every other token goes through the
+        #     same path pattern as before, so lines with no placeholder yield the
+        #     same paths as before.
+        # Rejected: matching the placeholder as a glob against existing folders.
+        # A fresh workspace has no client or brand folder yet, so that would
+        # report a Critical finding on a correct workspace.
+        # Deliberate non-goals: a bare filename in a routing cell (even in a
+        # parenthetical) stays a path from the workspace root, because deciding
+        # it is commentary is inference over free English (see D5 above); and a
+        # path wrapped in an HTML inline tag (<b>CONTEXT.md</b>) is skipped as
+        # if it carried a placeholder.
+        paths=$(printf '%s\n' "$line" \
+            | sed -E -e 's/<[bB][rR][[:space:]]*\/?>/ /g' -e 's/<[A-Za-z][^<>|]*>/<>/g' \
+            | awk '{ n = split($0, t, /[ \t|,;()]+/); for (i = 1; i <= n; i++) if (index(t[i], "<>") == 0) print t[i] }' \
+            | grep -oE '[A-Za-z0-9_./][A-Za-z0-9_./-]+\.(md|json|sh)' 2>/dev/null) || true
         for path in $paths; do
             case "$path" in
                 http*) continue ;;
@@ -728,7 +761,7 @@ fi
 #           valid JSON requires inside a string.
 # -----------------------------------------------------------------------
 if [ "$FOUND" -eq 1 ]; then
-    printf 'Fix directive: address each finding above before continuing. Update CLAUDE.md routing, create missing files, or remove stale entries as indicated. Run /icm-sync for a full audit including semantic drift patterns and any pre-existing findings this write did not touch. (icm-drift-check.sh version 0.6.1)\n' >> "$TMPFILE"
+    printf 'Fix directive: address each finding above before continuing. Update CLAUDE.md routing, create missing files, or remove stale entries as indicated. Run /icm-sync for a full audit including semantic drift patterns and any pre-existing findings this write did not touch. (icm-drift-check.sh version 0.6.2)\n' >> "$TMPFILE"
 
     ESCAPED=$(sed 's/\\/\\\\/g' "$TMPFILE") || true
     ESCAPED=$(printf '%s' "$ESCAPED" | sed 's/"/\\"/g') || true
