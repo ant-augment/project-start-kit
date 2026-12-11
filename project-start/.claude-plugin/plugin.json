@@ -1,6 +1,6 @@
 {
   "name": "project-start",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Bootstrap kit for brand-new projects: runs an adversarial discovery interview, authors one spec per deliverable, and scaffolds a governed ICM workspace whose CLAUDE.md carries the maintenance protocol, stance, writing rules and model tiering, with a PostToolUse hook that reports routing drift on the file you just wrote. Use at the very start of a project, before any code. Before the first run, choose the model ladder: the fable ladder ships active, and an account without fable must switch one line first (see the plugin README).",
   "author": {
     "name": "antbrowne-design",

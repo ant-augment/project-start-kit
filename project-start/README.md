@@ -22,7 +22,7 @@ After the run, the choice lives in your project, not in the plugin: one line in 
 
 `kit default` means the `Active ladder:` line in the `icm-architect` skill's `models.config.md`, inside the plugin. Each plugin update puts the fable ladder back there, so set the ladder on the workspace line rather than in the plugin's file. If you do change the plugin's file, Claude Code may ask your permission (approve it) or block the edit, in which case make the one-word change yourself at the path the session gives you. The permission prompt itself was not observed in testing. `docs/project-start/README.md` has the detail.
 
-Known in this version: in a repository shared through Git, where you have this plugin and teammates rely on a kit copy of the drift hook, do not run the duplicate-hook test's removal steps; keep the kit copy's wiring and turn the plugin off for that project. See `docs/project-start/CHANGELOG.md`.
+Shared projects: if you have this plugin and teammates rely on a kit copy of the drift hook in a repository shared through Git, the duplicate-hook test now asks first whether the project is shared, and in that case removes nothing committed. Instead it has you turn the plugin off for that project on your machine only. See `docs/project-start/CHANGELOG.md`.
 
 ## Running it
 
